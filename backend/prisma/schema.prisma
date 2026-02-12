@@ -1,0 +1,1124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum VerifyType {
+  EMAIL
+  PASSWORD_RESET
+}
+
+enum Status {
+  ACTIVE
+  INACTIVE
+}
+
+enum genderType {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum studentStatus {
+  REGULAR
+  IRREGULAR
+}
+
+enum attendanceType {
+  PRESENT
+  ABSENT
+  LATE
+  LEAVE
+}
+
+enum exam_status {
+  ACTIVE
+  INACTIVE
+  CANCELLED
+  CONCLUDED
+}
+
+enum exam_result_status {
+  PENDING
+  REVALUATING
+  PUBLISHED
+}
+
+enum noticeType {
+  DRAFT
+  ALL
+  TEACHERS
+  CLASSES
+}
+
+enum teacherNoticeStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum assignmentStatus {
+  ACTIVE
+  DRAFT
+  CANCELLED
+  CONCLUDED
+}
+
+enum homeworkStatus {
+  PENDING
+  REVISION
+  ACCEPTED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PAID
+  UNPAID
+}
+
+enum InvoiceType {
+  MANUAL
+  AUTOMATIC
+}
+
+enum paymentMethodStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum weekDay {
+  SATURDAY
+  SUNDAY
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+}
+
+enum informationStatus {
+  ACTIVE
+  INACTIVE
+}
+
+// Super Admin
+model super_admins {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String   @unique
+  password   String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+// School Admin
+model admins {
+  id                Int       @id @default(autoincrement())
+  name              String
+  email             String    @unique
+  password          String
+  profile_img       String?
+  designation       String
+  email_verified_at DateTime?
+  phone_number      String?
+  address           String?
+  salary            Float     @default(0)
+  is_suspended      Boolean   @default(false)
+  school_name       String    @unique
+  school_address    String
+  created_at        DateTime  @default(now())
+  updated_at        DateTime  @updatedAt
+
+  user_roles          user_roles[]
+  verification_tokens verification_tokens[]
+  personal_tokens     personal_tokens[]
+  todo_list           todo_list[]
+}
+
+// School Staffs
+model staffs {
+  id                Int        @id @default(autoincrement())
+  name              String
+  email             String     @unique
+  role              String
+  designation_id    Int?
+  password          String
+  email_verified_at DateTime?
+  date_of_birth     DateTime
+  blood_group       Json
+  religion          String
+  gender            genderType
+  age               Int
+  joining_date      DateTime?
+  phone_number      String
+  address           String
+  salary            Float      @default(0)
+  profile_img       String?
+  cover_letter      String?    @db.Text
+  education         Json?      @db.Json
+  experience        Json?      @db.Json
+  is_suspended      Boolean    @default(false)
+  status            Status     @default(INACTIVE)
+  created_at        DateTime   @default(now())
+  updated_at        DateTime   @updatedAt
+
+  designation designations? @relation(fields: [designation_id], references: [id], onDelete: SetNull)
+  staff_role  roles         @relation(fields: [role], references: [name], onDelete: Cascade)
+
+  personal_tokens     personal_tokens[]
+  verification_tokens verification_tokens[]
+  user_roles          user_roles?
+  salaries            staff_salaries[]
+}
+
+// Teacher
+model teachers {
+  id                Int        @id @default(autoincrement())
+  name              String
+  email             String     @unique
+  designation_id    Int?
+  password          String
+  email_verified_at DateTime?
+  date_of_birth     DateTime
+  blood_group       Json
+  religion          String
+  gender            genderType
+  age               Int
+  joining_date      DateTime?
+  phone_number      String
+  address           String     @db.Text
+  salary            Float      @default(0)
+  profile_img       String?
+  cover_letter      String?    @db.Text
+  education         Json       @db.Json
+  experience        Json?      @db.Json
+  is_suspended      Boolean    @default(false)
+  status            Status     @default(INACTIVE)
+  created_at        DateTime   @default(now())
+  updated_at        DateTime   @updatedAt
+
+  designation designations? @relation(fields: [designation_id], references: [id], onDelete: SetNull)
+
+  user_roles           user_roles[]
+  verification_tokens  verification_tokens[]
+  personal_tokens      personal_tokens[]
+  attendance           teacher_attendance[]
+  teacher_classes      teacher_classes[]
+  teacher_sections     teacher_sections[]
+  teacher_assignments  teacher_assignments[]
+  teacher_subjects     teacher_subjects[]
+  teacher_notices      teacher_notices[]
+  teacher_applications teacher_applications[]
+  routines             routines[]
+  todo_list            todo_list[]
+  salaries             teacher_salaries[]
+}
+
+// Student
+model students {
+  id                Int        @id @default(autoincrement())
+  admission_no      String     @unique
+  admission_date    DateTime
+  group_id          Int
+  class_id          Int
+  section_id        Int?
+  roll              String
+  name              String
+  email             String     @unique
+  password          String
+  email_verified_at DateTime?
+  date_of_birth     DateTime
+  blood_group       Json
+  religion          String
+  gender            genderType
+  age               Int
+  phone_number      String?
+  address           String
+  profile_img       String?
+  guardians         Json?      @db.Json
+  is_suspended      Boolean    @default(false)
+  status            Status     @default(ACTIVE)
+  created_at        DateTime   @default(now())
+  updated_at        DateTime   @updatedAt
+
+  class   classes   @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  section sections? @relation(fields: [section_id], references: [id], onDelete: Cascade)
+  group   groups    @relation(fields: [group_id], references: [id], onDelete: Cascade)
+
+  user_roles           user_roles[]
+  verification_tokens  verification_tokens[]
+  personal_tokens      personal_tokens[]
+  class_attendance     class_attendance[]
+  exam_results         exam_results[]
+  student_homework     student_homeworks[]
+  student_applications student_applications[]
+  student_fees         student_fees[]
+  todo_list            todo_list[]
+
+  @@index([roll])
+  @@index([class_id])
+  @@index([phone_number])
+}
+
+// Auth Token
+model personal_tokens {
+  id            Int      @id @default(autoincrement())
+  admin_id      Int?
+  teacher_id    Int?
+  student_id    Int?
+  staff_id      Int?
+  user_device   String?
+  refresh_token String
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  reachers teachers? @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+  admins   admins?   @relation(fields: [admin_id], references: [id], onDelete: Cascade)
+  ttudents students? @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  staffs   staffs?   @relation(fields: [staff_id], references: [id], onDelete: Cascade)
+
+  @@index([admin_id])
+  @@index([teacher_id])
+  @@index([student_id])
+  @@index([refresh_token])
+}
+
+// Verification token (Email and password reset)
+model verification_tokens {
+  id          Int        @id @default(autoincrement())
+  admin_id    Int?
+  teacher_id  Int?
+  student_id  Int?
+  staff_id    Int?
+  code        Int
+  token       String
+  verify_type VerifyType
+  expires_at  DateTime
+  created_at  DateTime   @default(now())
+
+  reachers teachers? @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+  admins   admins?   @relation(fields: [admin_id], references: [id], onDelete: Cascade)
+  students students? @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  staffs   staffs?   @relation(fields: [staff_id], references: [id], onDelete: Cascade)
+
+  @@index([admin_id])
+  @@index([teacher_id])
+  @@index([student_id])
+  @@index([code, token])
+}
+
+// User's role
+model user_roles {
+  id         Int  @id @default(autoincrement())
+  admin_id   Int? @unique
+  teacher_id Int? @unique
+  student_id Int? @unique
+  staff_id   Int? @unique
+  role_id    Int
+
+  reachers teachers? @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+  roles    roles     @relation(fields: [role_id], references: [id])
+  admins   admins?   @relation(fields: [admin_id], references: [id], onDelete: Cascade)
+  ttudents students? @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  staffs   staffs?   @relation(fields: [staff_id], references: [id], onDelete: Cascade)
+
+  @@index([role_id])
+  @@index([admin_id])
+  @@index([teacher_id])
+  @@index([student_id])
+  @@index([staff_id])
+}
+
+// Roles Permissions
+model role_permissions {
+  id            Int @id @default(autoincrement())
+  role_id       Int
+  permission_id Int
+
+  roles       roles       @relation(fields: [role_id], references: [id], onDelete: Cascade)
+  permissions permissions @relation(fields: [permission_id], references: [id], onDelete: Cascade)
+
+  @@index([role_id, permission_id])
+}
+
+// Roles
+model roles {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  user_roles       user_roles[]
+  role_permissions role_permissions[]
+  staffs           staffs[]
+  todo_list        todo_list[]
+}
+
+// Permissions
+model permissions {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  group      String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  role_permissions role_permissions[]
+}
+
+// Designations
+model designations {
+  id         Int        @id @default(autoincrement())
+  title      String     @unique
+  created_at DateTime   @default(now())
+  updated_at DateTime   @updatedAt
+  teachers   teachers[]
+  staffs     staffs[]
+}
+
+// Room Management
+model rooms {
+  id          Int        @id @default(autoincrement())
+  room_number String     @unique
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+  sections    sections[]
+}
+
+// Group 
+model groups {
+  id             Int              @id @default(autoincrement())
+  group_name     String           @unique
+  created_at     DateTime         @default(now())
+  updated_at     DateTime         @updatedAt
+  subject_groups subject_groups[]
+  students       students[]
+}
+
+// Subject 
+model subjects {
+  id                  Int                   @id @default(autoincrement())
+  name                String
+  code                String                @unique
+  class_id            Int
+  created_at          DateTime              @default(now())
+  updated_at          DateTime              @updatedAt
+  subject_groups      subject_groups[]
+  exam_routines       exam_routines[]
+  teacher_assignments teacher_assignments[]
+  teacher_subjects    teacher_subjects[]
+  routines            routines[]
+
+  subject_class classes @relation(fields: [class_id], references: [id], onDelete: Cascade)
+
+  @@index([class_id])
+}
+
+// Subject Groups
+model subject_groups {
+  id         Int      @id @default(autoincrement())
+  subject_id Int
+  group_id   Int
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  subject subjects @relation(fields: [subject_id], references: [id], onDelete: Cascade)
+  group   groups   @relation(fields: [group_id], references: [id], onDelete: Cascade)
+
+  @@index([subject_id])
+  @@index([group_id])
+}
+
+// Class Management
+model classes {
+  id         Int      @id @default(autoincrement())
+  class_name String   @unique
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  sections            sections[]
+  studens             students[]
+  class_attendance    class_attendance[]
+  exam_results        exam_results[]
+  teacher_classes     teacher_classes[]
+  teacher_assignments teacher_assignments[]
+  teacher_notices     teacher_notices[]
+  class_routines      class_routines[]
+  exams               exams[]
+  subjects            subjects[]
+}
+
+// Section Management
+model sections {
+  id           Int      @id @default(autoincrement())
+  class_id     Int
+  room_id      Int?
+  section_name String
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  class               classes               @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  room                rooms?                @relation(fields: [room_id], references: [id])
+  teacher_sections    teacher_sections[]
+  teacher_assignments teacher_assignments[]
+  students            students[]
+  teacher_notices     teacher_notices[]
+  class_routines      class_routines[]
+  exams               exams[]
+
+  @@index([section_name])
+  @@index([class_id])
+  @@index([room_id])
+}
+
+// Teacher classes 
+model teacher_classes {
+  id         Int      @id @default(autoincrement())
+  class_id   Int
+  teacher_id Int
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  class   classes  @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  teacher teachers @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+
+  @@index([class_id])
+  @@index([teacher_id])
+}
+
+// Teacher sections
+model teacher_sections {
+  id         Int      @id @default(autoincrement())
+  section_id Int?
+  teacher_id Int
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  section sections? @relation(fields: [section_id], references: [id], onDelete: Cascade)
+  teacher teachers  @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+
+  @@index([section_id])
+  @@index([teacher_id])
+}
+
+// Teacher subjects
+model teacher_subjects {
+  id         Int      @id @default(autoincrement())
+  subject_id Int
+  teacher_id Int
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  subject subjects @relation(fields: [subject_id], references: [id], onDelete: Cascade)
+  teacher teachers @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+
+  @@index([subject_id])
+  @@index([teacher_id])
+}
+
+// Exam Categories
+model exam_categories {
+  id         Int      @id @default(autoincrement())
+  exam_name  String   @unique
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  exams      exams[]
+}
+
+// Exams
+model exams {
+  id               Int         @id @default(autoincrement())
+  exam_category_id Int
+  class_id         Int
+  section_id       Int?
+  status           exam_status @default(INACTIVE)
+  created_at       DateTime    @default(now())
+  updated_at       DateTime    @updatedAt
+
+  exam_category exam_categories @relation(fields: [exam_category_id], references: [id])
+  class         classes         @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  section       sections?       @relation(fields: [section_id], references: [id], onDelete: Cascade)
+
+  exam_routines           exam_routines[]
+  exam_results            exam_results[]
+  exam_results_publishing exam_results_publishing[]
+
+  @@index([exam_category_id])
+  @@index([class_id])
+  @@index([section_id])
+  @@index([status])
+}
+
+// Exam Routine
+model exam_routines {
+  id         Int      @id @default(autoincrement())
+  exam_id    Int
+  subject_id Int
+  full_mark  Int
+  start_time DateTime
+  end_time   DateTime
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  exam    exams    @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+  subject subjects @relation(fields: [subject_id], references: [id], onDelete: Cascade)
+
+  @@index([exam_id, subject_id])
+}
+
+// Exam Grading System
+model grades {
+  id            Int      @id @default(autoincrement())
+  start_range   Int
+  end_range     Int
+  grading_name  String   @unique
+  grading_point Float
+  comment       String
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
+
+// Exam Results
+model exam_results {
+  id             Int      @id @default(autoincrement())
+  class_id       Int
+  exam_id        Int
+  student_id     Int
+  subjects_marks Json
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  class   classes  @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  exam    exams    @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+  student students @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@index([class_id])
+  @@index([exam_id])
+  @@index([student_id])
+}
+
+// Exam results publish
+model exam_results_publishing {
+  id         Int                @id @default(autoincrement())
+  exam_id    Int                @unique
+  status     exam_result_status @default(PENDING)
+  created_at DateTime           @default(now())
+  updated_at DateTime           @updatedAt
+
+  exam exams @relation(fields: [exam_id], references: [id], onDelete: Cascade)
+}
+
+// Teacher Attendance
+model teacher_attendance {
+  id         Int            @id @default(autoincrement())
+  teacher_id Int
+  date       DateTime       @db.Date
+  status     attendanceType
+  note       String?
+  created_at DateTime       @default(now())
+  updated_at DateTime       @updatedAt
+
+  teacher teachers @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+
+  @@index([teacher_id])
+  @@index([date])
+  @@index([status])
+}
+
+// Expense Categories
+model expense_categories {
+  id            Int        @id @default(autoincrement())
+  category_name String     @unique
+  description   String?
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+  expenses      expenses[]
+}
+
+// Expenses
+model expenses {
+  id                  Int      @id @default(autoincrement())
+  expense_category_id Int
+  title               String
+  description         String?
+  amount              Float    @default(0)
+  invoice_no          String?
+  date                DateTime @db.Date
+  attachment          String?
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  expense_category expense_categories @relation(fields: [expense_category_id], references: [id], onDelete: Cascade)
+}
+
+// Teacher Salaries
+model teacher_salaries {
+  id           Int           @id @default(autoincrement())
+  teacher_id   Int
+  amount       Float
+  bonus        Float?
+  advance      Float?
+  due          Float?
+  status       PaymentStatus @default(UNPAID)
+  issued_at    DateTime      @default(now())
+  invoice_type InvoiceType
+  created_at   DateTime      @default(now())
+  updated_at   DateTime      @updatedAt
+
+  teacher teachers @relation(fields: [teacher_id], references: [id])
+
+  @@index([teacher_id])
+  @@index([issued_at])
+  @@index([status])
+}
+
+// Staff Salaries
+model staff_salaries {
+  id           Int           @id @default(autoincrement())
+  staff_id     Int
+  amount       Float
+  bonus        Float?
+  advance      Float?
+  due          Float?
+  status       PaymentStatus @default(UNPAID)
+  issued_at    DateTime      @default(now())
+  invoice_type InvoiceType
+  created_at   DateTime      @default(now())
+  updated_at   DateTime      @updatedAt
+
+  staff staffs @relation(fields: [staff_id], references: [id])
+
+  @@index([staff_id])
+  @@index([issued_at])
+  @@index([status])
+}
+
+// Student Fees
+model student_fees {
+  id             Int           @id @default(autoincrement())
+  student_id     Int
+  fee_type       String
+  fee_amount     Float
+  fine_type      String?
+  fine_amount    Float?
+  due_type       String?
+  due_amount     Float?
+  payment_status PaymentStatus
+  payment_date   DateTime      @db.Date
+  created_at     DateTime      @default(now())
+  updated_at     DateTime      @updatedAt
+
+  student students @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@index([student_id])
+  @@index([payment_status])
+  @@index([payment_date])
+}
+
+// Notices (Official)
+model notices {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String?
+  type        noticeType
+  attachment  String?
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+
+  @@index([type])
+}
+
+// Teacher Notices (To the class/Section)
+model teacher_notices {
+  id          Int                 @id @default(autoincrement())
+  teacher_id  Int
+  class_id    Int
+  section_id  Int?
+  title       String
+  status      teacherNoticeStatus
+  description String?
+  attachment  String?
+  created_at  DateTime            @default(now())
+  updated_at  DateTime            @updatedAt
+
+  teacher teachers  @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+  class   classes   @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  section sections? @relation(fields: [section_id], references: [id], onDelete: Cascade)
+
+  @@index([class_id])
+  @@index([section_id])
+  @@index([status])
+}
+
+// Class Routines
+model class_routines {
+  id         Int      @id @default(autoincrement())
+  class_id   Int
+  section_id Int?
+  week_day   weekDay
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  class    classes    @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  section  sections?  @relation(fields: [section_id], references: [id], onDelete: Cascade)
+  routines routines[]
+
+  @@index([class_id])
+  @@index([section_id])
+  @@index([week_day])
+}
+
+// Routines
+model routines {
+  id               Int      @id @default(autoincrement())
+  class_routine_id Int
+  subject_id       Int
+  teacher_id       Int
+  start_time       DateTime
+  end_time         DateTime
+  created_at       DateTime @default(now())
+  updated_at       DateTime @updatedAt
+
+  subject subjects       @relation(fields: [subject_id], references: [id], onDelete: Cascade)
+  routine class_routines @relation(fields: [class_routine_id], references: [id], onDelete: Cascade)
+  teacher teachers       @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+
+  @@index([class_routine_id])
+  @@index([teacher_id])
+  @@index([start_time])
+}
+
+// Class Attendance (Students)
+model class_attendance {
+  id         Int            @id @default(autoincrement())
+  class_id   Int
+  student_id Int
+  date       DateTime       @db.Date
+  status     attendanceType
+  note       String?
+  created_at DateTime       @default(now())
+  updated_at DateTime       @updatedAt
+
+  class   classes  @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  student students @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@index([class_id, student_id])
+  @@index([date])
+  @@index([status])
+}
+
+// Teacher assignments (For students)
+model teacher_assignments {
+  id              Int              @id @default(autoincrement())
+  class_id        Int
+  section_id      Int?
+  teacher_id      Int
+  subject_id      Int
+  title           String
+  description     String?
+  attachment      String?
+  assignment_time DateTime
+  submission_time DateTime
+  status          assignmentStatus
+  created_at      DateTime         @default(now())
+  updated_at      DateTime         @updatedAt
+
+  class            classes             @relation(fields: [class_id], references: [id], onDelete: Cascade)
+  section          sections?           @relation(fields: [section_id], references: [id], onDelete: Cascade)
+  teacher          teachers            @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+  subject          subjects            @relation(fields: [subject_id], references: [id], onDelete: Cascade)
+  student_homework student_homeworks[]
+
+  @@index([class_id])
+  @@index([section_id])
+  @@index([teacher_id])
+  @@index([status])
+}
+
+// Students Homework
+model student_homeworks {
+  id            Int            @id @default(autoincrement())
+  student_id    Int
+  assignment_id Int
+  description   String?
+  attachment    String?
+  comment       String?
+  status        homeworkStatus @default(PENDING)
+  created_at    DateTime       @default(now())
+  updated_at    DateTime       @updatedAt
+
+  student    students            @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  assignment teacher_assignments @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
+
+  @@index([assignment_id])
+  @@index([student_id])
+  @@index([status])
+}
+
+// Teacher Applications
+model teacher_applications {
+  id          Int      @id @default(autoincrement())
+  teacher_id  Int
+  subject     String
+  description String
+  date        DateTime
+  comment     String?
+  attachment  String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  teacher teachers @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+
+  @@index([teacher_id])
+  @@index([date])
+}
+
+// Student Applications
+model student_applications {
+  id          Int      @id @default(autoincrement())
+  student_id  Int
+  subject     String
+  description String
+  date        DateTime
+  comment     String?
+  attachment  String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  student students @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@index([student_id])
+  @@index([date])
+}
+
+// Todo List
+model todo_list {
+  id           Int      @id @default(autoincrement())
+  admin_id     Int?
+  teacher_id   Int?
+  student_id   Int?
+  role         String
+  title        String
+  description  String?
+  is_completed Boolean  @default(false)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  admin   admins?   @relation(fields: [admin_id], references: [id], onDelete: Cascade)
+  teacher teachers? @relation(fields: [teacher_id], references: [id], onDelete: Cascade)
+  student students? @relation(fields: [student_id], references: [id], onDelete: Cascade)
+  roles   roles     @relation(fields: [role], references: [name], onDelete: Cascade)
+
+  @@index([admin_id])
+  @@index([teacher_id])
+  @@index([student_id])
+}
+
+// Payment Methods
+model payment_methods {
+  id         Int                 @id @default(autoincrement())
+  name       String              @unique
+  image      String?
+  status     paymentMethodStatus @default(ACTIVE)
+  created_at DateTime            @default(now())
+  updated_at DateTime            @updatedAt
+}
+
+// Product Categories
+model product_categories {
+  id          Int        @id @default(autoincrement())
+  name        String     @unique
+  description String?
+  created_at  DateTime   @default(now())
+  updated_at  DateTime   @updatedAt
+  products    products[]
+}
+
+// Products
+model products {
+  id                  Int      @id @default(autoincrement())
+  product_category_id Int?
+  name                String
+  image               String?
+  description         String?
+  is_new              Boolean  @default(false)
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  product_category product_categories? @relation(fields: [product_category_id], references: [id], onDelete: Cascade)
+  product_stocks   product_stocks[]
+
+  @@index([product_category_id])
+  @@index([name])
+}
+
+// Product Stocks
+model product_stocks {
+  id            Int      @id @default(autoincrement())
+  product_id    Int
+  buying_price  Decimal? @default(0)
+  selling_price Decimal? @default(0)
+  quantity      Int?     @default(0)
+  note          String?
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  product products @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+}
+
+// Product Sells
+model product_sells {
+  id         Int      @id @default(autoincrement())
+  invoice_no String
+  inovice    Json
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+// Product Suppliers 
+model product_suppliers {
+  id                  Int      @id @default(autoincrement())
+  product_category_id Int?
+  name                String
+  company_name        String
+  designation         String?
+  phone               String?
+  address             String?
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+}
+
+// Product Purchase
+model product_purchase {
+  id                  Int      @id @default(autoincrement())
+  product_category_id Int?
+  product_supplier_id Int
+  purchase_amount     Decimal
+  due_amount          Decimal?
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+}
+
+// Hero Section (Website)
+model hero_section {
+  id             Int      @id @default(autoincrement())
+  title          String
+  description    String?
+  image          String?
+  btn_title      String?
+  btn_link       String?
+  btn_visibility Boolean  @default(true)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+}
+
+// Chairman Section (Website)
+model chairman_section {
+  id            Int      @id @default(autoincrement())
+  message_title String
+  description   String?
+  image         String?
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
+
+// Photo Gallery (Website)
+model photo_gallery {
+  id          Int      @id @default(autoincrement())
+  photo       String
+  description String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+// Foorter Contact (Website)
+model footer_contact {
+  id            Int      @id @default(autoincrement())
+  phone_numbers Json
+  emails        Json
+  location      String
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+}
+
+// About (Website)
+model about {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+// Social (Website)
+model social {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  image      String?
+  link       String?
+  visibility Boolean  @default(true)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+// Event (Website)
+model events {
+  id          Int       @id @default(autoincrement())
+  title       String
+  image       String?
+  description String?
+  date        DateTime?
+  start_time  DateTime?
+  end_time    DateTime
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+}
+
+// Information (Website)
+model information {
+  id          Int               @id @default(autoincrement())
+  title       String
+  description String?
+  attachment  String?
+  status      informationStatus @default(ACTIVE)
+  created_at  DateTime          @default(now())
+  updated_at  DateTime          @updatedAt
+}
+
+// Shift (Website)
+model shift {
+  id          Int      @id @default(autoincrement())
+  title       String   @unique
+  description String?
+  image       String?
+  visibility  Boolean  @default(true)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+}
+
+// Header Top (Website)
+model header {
+  id         Int      @id @default(autoincrement())
+  email      String   @unique
+  phone      String?
+  image      String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+// Contact (Website)
+model contact {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String
+  subject    String
+  phone      String
+  message    String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
